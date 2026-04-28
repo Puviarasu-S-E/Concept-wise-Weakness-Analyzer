@@ -738,3 +738,199 @@ body {
     align-items: flex-start;
   }
 }
+
+/* ===== DARK MODE ===== */
+.dark-mode {
+  background: #1a1a2e;
+}
+
+.dark-mode .dashboard-container {
+  background: #1a1a2e;
+}
+
+.dark-mode .main-content {
+  background: #1a1a2e;
+  color: #e0e0e0;
+}
+
+.dark-mode .main-content h1 {
+  color: #e0e0e0;
+}
+
+.dark-mode .stat-card {
+  background: #16213e;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.dark-mode .stat-card h3 {
+  color: #aaa;
+}
+
+.dark-mode .stat-card .number {
+  color: #e0e0e0;
+}
+
+.dark-mode .subject-form {
+  background: #16213e;
+}
+
+.dark-mode .subjects-list {
+  background: #16213e;
+}
+
+.dark-mode .subject-item {
+  border-color: #2a2a4a;
+  background: #16213e;
+}
+
+.dark-mode .subject-header h3 {
+  color: #e0e0e0;
+}
+
+.dark-mode .analysis-overview {
+  background: #16213e;
+}
+
+.dark-mode .analysis-overview h2 {
+  color: #e0e0e0;
+}
+
+.dark-mode .subject-stat-card {
+  background: #16213e;
+}
+
+.dark-mode .subject-stat-card h3 {
+  color: #e0e0e0;
+}
+
+.dark-mode .weak-topics-list {
+  background: #16213e;
+}
+
+.dark-mode .weak-topics-list h2 {
+  color: #e0e0e0;
+}
+
+.dark-mode .profile-card {
+  background: #16213e;
+}
+
+.dark-mode .profile-info h2 {
+  color: #e0e0e0;
+}
+
+.dark-mode .settings-card {
+  background: #16213e;
+}
+
+.dark-mode .setting-item h3 {
+  color: #e0e0e0;
+}
+
+.dark-mode .setting-item p {
+  color: #aaa;
+}
+
+.dark-mode .setting-item {
+  border-bottom-color: #2a2a4a;
+}
+
+.dark-mode .quick-insights {
+  background: #16213e;
+}
+
+.dark-mode .quick-insights h2 {
+  color: #e0e0e0;
+}
+
+.dark-mode .insight-card p {
+  color: #e0e0e0;
+}
+
+.dark-mode .subject-breakdown h2 {
+  color: #e0e0e0;
+}
+
+.dark-mode .topic-item span {
+  color: #e0e0e0;
+}
+
+.dark-mode .search-input,
+.dark-mode .filter-select,
+.dark-mode .subject-form input,
+.dark-mode .topic-form input,
+.dark-mode .topic-form select {
+  background: #2a2a4a;
+  color: #e0e0e0;
+  border-color: #3a3a5a;
+}
+
+.dark-mode .no-data {
+  color: #aaa;
+}
+
+.dark-mode .stat-row {
+  color: #aaa;
+}
+
+.dark-mode .settings-section h2 {
+  color: #e0e0e0;
+}
+
+/* Dark mode button */
+.dark-mode-btn {
+  background: #f39c12;
+  color: white;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+}
+
+.dark-mode-btn:hover {
+  background: #e67e22;
+}
+
+/* ===== EDIT SUBJECT ===== */
+.edit-subject-form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+}
+
+.edit-subject-input {
+  padding: 8px 12px;
+  border: 2px solid #667eea;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  flex: 1;
+}
+
+.subject-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ===== EDIT PROFILE NAME ===== */
+.edit-name-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.edit-name-input {
+  padding: 10px 14px;
+  border: 2px solid #667eea;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: bold;
+  width: 100%;
+}
+
+/* ===== PRINT STYLES ===== */
+@media print {
+  .sidebar { display: none; }
+  .main-content { padding: 0; }
+  .btn { display: none; }
+}

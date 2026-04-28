@@ -1,8 +1,8 @@
 import { Navigate } from 'react-router-dom';
-import { getCurrentUser } from '../utils/localStorage';
+import { getToken } from '../utils/api';
 
 function PrivateRoute({ children }) {
-  return getCurrentUser() ? children : <Navigate to="/login" />;
+  return getToken() ? children : <Navigate to="/login" />;
 }
 
 export default PrivateRoute;

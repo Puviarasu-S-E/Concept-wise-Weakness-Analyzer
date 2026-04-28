@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
-import { getSubjects, saveSubjects } from '../utils/localStorage';
+import { getSubjectsAPI, addSubjectAPI, deleteSubjectAPI, updateSubjectAPI, addTopicAPI, updateTopicAPI, deleteTopicAPI } from '../utils/api';
 
 function Subjects() {
   const [subjects, setSubjects] = useState([]);
@@ -9,66 +9,86 @@ function Subjects() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterLevel, setFilterLevel] = useState('all');
   const [editingTopic, setEditingTopic] = useState(null);
+  const [editingSubject, setEditingSubject] = useState(null);
+  const [editSubjectName, setEditSubjectName] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    setSubjects(getSubjects());
-  }, []);
+  useEffect(() => { fetchSubjects(); }, []);
 
-  const addSubject = () => {
+  const fetchSubjects = async () => {
+    try {
+      const data = await getSubjectsAPI();
+      setSubjects(Array.isArray(data) ? data : []);
+    } catch (err) { console.error(err); }
+    setLoading(false);
+  };
+
+  const addSubject = async () => {
     if (!newSubject.trim()) return;
-    const updated = [...subjects, { id: Date.now(), name: newSubject, topics: [] }];
-    setSubjects(updated);
-    saveSubjects(updated);
-    setNewSubject('');
+    try {
+      const data = await addSubjectAPI(newSubject);
+      setSubjects([...subjects, data]);
+      setNewSubject('');
+    } catch (err) { console.error(err); }
   };
 
-  const deleteSubject = (id) => {
+  const startEditSubject = (subject) => {
+    setEditingSubject(subject.id);
+    setEditSubjectName(subject.name);
+  };
+
+  const saveEditSubject = async (id) => {
+    if (!editSubjectName.trim()) return;
+    try {
+      await updateSubjectAPI(id, editSubjectName);
+      setSubjects(subjects.map(s => s.id === id ? { ...s, name: editSubjectName } : s));
+      setEditingSubject(null);
+    } catch (err) { console.error(err); }
+  };
+
+  const deleteSubject = async (id) => {
     if (!window.confirm('Delete this subject and all its topics?')) return;
-    const updated = subjects.filter(s => s.id !== id);
-    setSubjects(updated);
-    saveSubjects(updated);
+    try {
+      await deleteSubjectAPI(id);
+      setSubjects(subjects.filter(s => s.id !== id));
+    } catch (err) { console.error(err); }
   };
 
-  const addTopic = (subjectId) => {
+  const addTopic = async (subjectId) => {
     const input = topicInputs[subjectId];
     if (!input?.name?.trim() || !input?.level) return;
-
-    const updated = subjects.map(s => 
-      s.id === subjectId 
-        ? { ...s, topics: [...(s.topics || []), { id: Date.now(), name: input.name, level: input.level }] }
-        : s
-    );
-    setSubjects(updated);
-    saveSubjects(updated);
-    setTopicInputs({ ...topicInputs, [subjectId]: { name: '', level: '' } });
+    try {
+      const data = await addTopicAPI(subjectId, input.name, input.level);
+      setSubjects(subjects.map(s =>
+        s.id === subjectId ? { ...s, topics: [...(s.topics || []), data] } : s
+      ));
+      setTopicInputs({ ...topicInputs, [subjectId]: { name: '', level: '' } });
+    } catch (err) { console.error(err); }
   };
 
-  const deleteTopic = (subjectId, topicId) => {
-    const updated = subjects.map(s => 
-      s.id === subjectId 
-        ? { ...s, topics: s.topics.filter(t => t.id !== topicId) }
-        : s
-    );
-    setSubjects(updated);
-    saveSubjects(updated);
+  const updateTopicLevel = async (subjectId, topicId, newLevel) => {
+    try {
+      await updateTopicAPI(topicId, newLevel);
+      setSubjects(subjects.map(s =>
+        s.id === subjectId
+          ? { ...s, topics: s.topics.map(t => t.id === topicId ? { ...t, level: newLevel } : t) }
+          : s
+      ));
+      setEditingTopic(null);
+    } catch (err) { console.error(err); }
   };
 
-  const updateTopicLevel = (subjectId, topicId, newLevel) => {
-    const updated = subjects.map(s => 
-      s.id === subjectId 
-        ? { ...s, topics: s.topics.map(t => t.id === topicId ? { ...t, level: newLevel } : t) }
-        : s
-    );
-    setSubjects(updated);
-    saveSubjects(updated);
-    setEditingTopic(null);
+  const deleteTopic = async (subjectId, topicId) => {
+    try {
+      await deleteTopicAPI(topicId);
+      setSubjects(subjects.map(s =>
+        s.id === subjectId ? { ...s, topics: s.topics.filter(t => t.id !== topicId) } : s
+      ));
+    } catch (err) { console.error(err); }
   };
 
   const updateTopicInput = (subjectId, field, value) => {
-    setTopicInputs({
-      ...topicInputs,
-      [subjectId]: { ...(topicInputs[subjectId] || {}), [field]: value }
-    });
+    setTopicInputs({ ...topicInputs, [subjectId]: { ...(topicInputs[subjectId] || {}), [field]: value } });
   };
 
   const filteredSubjects = subjects.map(subject => ({
@@ -80,31 +100,24 @@ function Subjects() {
     })
   })).filter(subject => searchTerm === '' || subject.topics.length > 0);
 
+  if (loading) return <div className="dashboard-container"><Sidebar /><div className="main-content"><p>Loading...</p></div></div>;
+
   return (
     <div className="dashboard-container">
       <Sidebar />
       <div className="main-content">
         <h1>📚 Subjects & Topics</h1>
-        
+
         <div className="subject-form">
-          <input 
-            type="text" 
-            placeholder="Enter subject name" 
-            value={newSubject}
+          <input type="text" placeholder="Enter subject name" value={newSubject}
             onChange={(e) => setNewSubject(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && addSubject()}
-          />
+            onKeyPress={(e) => e.key === 'Enter' && addSubject()} />
           <button className="btn btn-success" onClick={addSubject}>➕ Add Subject</button>
         </div>
 
         <div className="filter-section">
-          <input 
-            type="text" 
-            placeholder="🔍 Search topics..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="search-input"
-          />
+          <input type="text" placeholder="🔍 Search topics..." value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)} className="search-input" />
           <select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)} className="filter-select">
             <option value="all">All Levels</option>
             <option value="weak">Weak Only</option>
@@ -120,8 +133,24 @@ function Subjects() {
             filteredSubjects.map(subject => (
               <div key={subject.id} className="subject-item">
                 <div className="subject-header">
-                  <h3>📖 {subject.name}</h3>
-                  <button className="btn btn-danger" onClick={() => deleteSubject(subject.id)}>🗑️ Delete</button>
+                  {editingSubject === subject.id ? (
+                    <div className="edit-subject-form">
+                      <input type="text" value={editSubjectName}
+                        onChange={(e) => setEditSubjectName(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && saveEditSubject(subject.id)}
+                        className="edit-subject-input" />
+                      <button className="btn btn-success" onClick={() => saveEditSubject(subject.id)}>✅ Save</button>
+                      <button className="btn btn-danger" onClick={() => setEditingSubject(null)}>❌ Cancel</button>
+                    </div>
+                  ) : (
+                    <h3>📖 {subject.name}</h3>
+                  )}
+                  <div className="subject-actions">
+                    {editingSubject !== subject.id && (
+                      <button className="btn-icon" onClick={() => startEditSubject(subject)}>✏️</button>
+                    )}
+                    <button className="btn btn-danger" onClick={() => deleteSubject(subject.id)}>🗑️ Delete</button>
+                  </div>
                 </div>
 
                 <div className="topics-list">
@@ -130,11 +159,9 @@ function Subjects() {
                       <span>{topic.name} - {topic.level}</span>
                       <div className="topic-actions">
                         {editingTopic === topic.id ? (
-                          <select 
-                            value={topic.level} 
+                          <select value={topic.level}
                             onChange={(e) => updateTopicLevel(subject.id, topic.id, e.target.value)}
-                            className="edit-select"
-                          >
+                            className="edit-select">
                             <option value="weak">Weak</option>
                             <option value="average">Average</option>
                             <option value="strong">Strong</option>
@@ -149,17 +176,12 @@ function Subjects() {
                 </div>
 
                 <div className="topic-form">
-                  <input 
-                    type="text" 
-                    placeholder="Topic name"
+                  <input type="text" placeholder="Topic name"
                     value={topicInputs[subject.id]?.name || ''}
                     onChange={(e) => updateTopicInput(subject.id, 'name', e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && addTopic(subject.id)}
-                  />
-                  <select 
-                    value={topicInputs[subject.id]?.level || ''}
-                    onChange={(e) => updateTopicInput(subject.id, 'level', e.target.value)}
-                  >
+                    onKeyPress={(e) => e.key === 'Enter' && addTopic(subject.id)} />
+                  <select value={topicInputs[subject.id]?.level || ''}
+                    onChange={(e) => updateTopicInput(subject.id, 'level', e.target.value)}>
                     <option value="">Select Level</option>
                     <option value="weak">Weak</option>
                     <option value="average">Average</option>

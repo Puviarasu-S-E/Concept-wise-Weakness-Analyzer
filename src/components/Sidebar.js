@@ -1,13 +1,15 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { logout, getCurrentUser } from '../utils/localStorage';
+import { clearAuth, getUser } from '../utils/api';
+import { useDarkMode } from '../context/DarkModeContext';
 
 function Sidebar() {
   const navigate = useNavigate();
-  const user = getCurrentUser();
+  const user = getUser();
+  const { darkMode, toggleDarkMode } = useDarkMode();
 
   const handleLogout = () => {
-    logout();
+    clearAuth();
     navigate('/login');
   };
 
@@ -20,6 +22,9 @@ function Sidebar() {
         <Link to="/analysis">📈 Analysis</Link>
         <Link to="/profile">👤 Profile</Link>
       </nav>
+      <button className="btn dark-mode-btn" onClick={toggleDarkMode}>
+        {darkMode ? '☀️ Light Mode' : '🌙 Dark Mode'}
+      </button>
       <button className="btn logout-btn" onClick={handleLogout}>🚪 Logout</button>
     </div>
   );

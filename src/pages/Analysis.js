@@ -1,28 +1,31 @@
-import React from "react";
-import Sidebar from "../components/Sidebar";
-import { getSubjects } from "../utils/localStorage";
+import React, { useState, useEffect } from 'react';
+import Sidebar from '../components/Sidebar';
+import { getSubjectsAPI } from '../utils/api';
 
 function Analysis() {
-  const subjects = getSubjects();
-  const allTopics = subjects.flatMap((s) => s.topics || []);
+  const [subjects, setSubjects] = useState([]);
 
-  const weakTopics = allTopics.filter((t) => t.level === "weak");
-  const averageTopics = allTopics.filter((t) => t.level === "average");
-  const strongTopics = allTopics.filter((t) => t.level === "strong");
+  useEffect(() => {
+    getSubjectsAPI().then(data => setSubjects(Array.isArray(data) ? data : []));
+  }, []);
 
+  const allTopics = subjects.flatMap(s => s.topics || []);
+  const weakTopics = allTopics.filter(t => t.level === 'weak');
+  const averageTopics = allTopics.filter(t => t.level === 'average');
+  const strongTopics = allTopics.filter(t => t.level === 'strong');
   const total = allTopics.length || 1;
   const weakPercent = ((weakTopics.length / total) * 100).toFixed(1);
   const avgPercent = ((averageTopics.length / total) * 100).toFixed(1);
   const strongPercent = ((strongTopics.length / total) * 100).toFixed(1);
 
-  const subjectStats = subjects.map((subject) => {
+  const subjectStats = subjects.map(subject => {
     const topics = subject.topics || [];
     return {
       name: subject.name,
       total: topics.length,
-      weak: topics.filter((t) => t.level === "weak").length,
-      average: topics.filter((t) => t.level === "average").length,
-      strong: topics.filter((t) => t.level === "strong").length,
+      weak: topics.filter(t => t.level === 'weak').length,
+      average: topics.filter(t => t.level === 'average').length,
+      strong: topics.filter(t => t.level === 'strong').length
     };
   });
 
@@ -36,39 +39,15 @@ function Analysis() {
           <h2>Overall Progress</h2>
           <div className="progress-bar-container">
             <div className="progress-bar">
-              <div
-                className="progress-segment weak"
-                style={{ width: `${weakPercent}%` }}
-              ></div>
-              <div
-                className="progress-segment average"
-                style={{ width: `${avgPercent}%` }}
-              ></div>
-              <div
-                className="progress-segment strong"
-                style={{ width: `${strongPercent}%` }}
-              ></div>
+              <div className="progress-segment weak" style={{ width: `${weakPercent}%` }}></div>
+              <div className="progress-segment average" style={{ width: `${avgPercent}%` }}></div>
+              <div className="progress-segment strong" style={{ width: `${strongPercent}%` }}></div>
             </div>
           </div>
           <div className="progress-legend">
-            <div className="legend-item">
-              <span className="legend-color weak"></span>
-              <span>
-                Weak: {weakTopics.length} ({weakPercent}%)
-              </span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-color average"></span>
-              <span>
-                Average: {averageTopics.length} ({avgPercent}%)
-              </span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-color strong"></span>
-              <span>
-                Strong: {strongTopics.length} ({strongPercent}%)
-              </span>
-            </div>
+            <div className="legend-item"><span className="legend-color weak"></span><span>Weak: {weakTopics.length} ({weakPercent}%)</span></div>
+            <div className="legend-item"><span className="legend-color average"></span><span>Average: {averageTopics.length} ({avgPercent}%)</span></div>
+            <div className="legend-item"><span className="legend-color strong"></span><span>Strong: {strongTopics.length} ({strongPercent}%)</span></div>
           </div>
         </div>
 
@@ -77,14 +56,10 @@ function Analysis() {
           {subjectStats.map((subject, idx) => (
             <div key={idx} className="subject-stat-card">
               <h3>{subject.name}</h3>
-              <div className="stat-row">
-                <span>Total Topics: {subject.total}</span>
-              </div>
+              <div className="stat-row">Total Topics: {subject.total}</div>
               <div className="mini-stats">
                 <div className="mini-stat weak">Weak: {subject.weak}</div>
-                <div className="mini-stat average">
-                  Average: {subject.average}
-                </div>
+                <div className="mini-stat average">Average: {subject.average}</div>
                 <div className="mini-stat strong">Strong: {subject.strong}</div>
               </div>
             </div>

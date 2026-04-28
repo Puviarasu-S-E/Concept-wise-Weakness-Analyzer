@@ -1,19 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
-import { getCurrentUser, getSubjects, saveSubjects } from '../utils/localStorage';
+import { getUser, getSubjectsAPI, clearAuth, updateProfileAPI, setAuth } from '../utils/api';
+import { useNavigate } from 'react-router-dom';
 
 function Profile() {
-  const user = getCurrentUser();
+  const [user, setUser] = useState(getUser());
+  const [subjects, setSubjects] = useState([]);
   const [showExport, setShowExport] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [newName, setNewName] = useState(user?.name || '');
+  const [nameSuccess, setNameSuccess] = useState('');
+  const [nameError, setNameError] = useState('');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    getSubjectsAPI().then(data => setSubjects(Array.isArray(data) ? data : []));
+  }, []);
+
+  const allTopics = subjects.flatMap(s => s.topics || []);
+
+  const updateName = async () => {
+    if (!newName.trim()) { setNameError('Name cannot be empty'); return; }
+    try {
+      const data = await updateProfileAPI(newName);
+      if (data.message === 'Profile updated') {
+        setAuth(data.token, data.user);
+        setUser(data.user);
+        setEditingName(false);
+        setNameSuccess('Name updated successfully!');
+        setTimeout(() => setNameSuccess(''), 3000);
+      } else {
+        setNameError(data.message);
+      }
+    } catch (err) {
+      setNameError('Error updating name');
+    }
+  };
 
   const exportData = () => {
-    const subjects = getSubjects();
     const data = {
       user: { name: user.name, email: user.email },
-      subjects: subjects,
+      subjects,
       exportDate: new Date().toISOString()
     };
-    
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -24,31 +53,109 @@ function Profile() {
     setTimeout(() => setShowExport(false), 3000);
   };
 
-  const clearAllData = () => {
-    if (window.confirm('Are you sure? This will delete all your subjects and topics!')) {
-      saveSubjects([]);
-      window.location.reload();
-    }
+  const printReport = () => {
+    const allTopics = subjects.flatMap(s => s.topics || []);
+    const weak = allTopics.filter(t => t.level === 'weak').length;
+    const average = allTopics.filter(t => t.level === 'average').length;
+    const strong = allTopics.filter(t => t.level === 'strong').length;
+    const total = allTopics.length || 1;
+    const completion = ((strong / total) * 100).toFixed(1);
+
+    const printContent = `
+      <html>
+      <head>
+        <title>Learning Progress Report - ${user.name}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 30px; color: #333; }
+          h1 { color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+          h2 { color: #2c3e50; margin-top: 30px; }
+          .stats { display: flex; gap: 20px; flex-wrap: wrap; margin: 20px 0; }
+          .stat { background: #f5f7fa; padding: 15px 25px; border-radius: 8px; text-align: center; }
+          .stat h3 { font-size: 12px; color: #7f8c8d; margin-bottom: 5px; }
+          .stat p { font-size: 28px; font-weight: bold; margin: 0; }
+          .subject { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 8px; }
+          .subject h3 { margin: 0 0 10px 0; color: #2c3e50; }
+          .topic { padding: 8px 12px; margin: 5px 0; border-radius: 4px; }
+          .weak { background: #ffebee; border-left: 4px solid #f44336; }
+          .average { background: #fff3e0; border-left: 4px solid #ff9800; }
+          .strong { background: #e8f5e9; border-left: 4px solid #4caf50; }
+          .footer { margin-top: 40px; color: #7f8c8d; font-size: 12px; text-align: center; }
+        </style>
+      </head>
+      <body>
+        <h1>📊 Learning Progress Report</h1>
+        <p><strong>Student:</strong> ${user.name} | <strong>Email:</strong> ${user.email}</p>
+        <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+
+        <h2>Overall Statistics</h2>
+        <div class="stats">
+          <div class="stat"><h3>SUBJECTS</h3><p>${subjects.length}</p></div>
+          <div class="stat"><h3>TOTAL TOPICS</h3><p>${allTopics.length}</p></div>
+          <div class="stat"><h3>WEAK</h3><p style="color:#f44336">${weak}</p></div>
+          <div class="stat"><h3>AVERAGE</h3><p style="color:#ff9800">${average}</p></div>
+          <div class="stat"><h3>STRONG</h3><p style="color:#4caf50">${strong}</p></div>
+          <div class="stat"><h3>COMPLETION</h3><p style="color:#667eea">${completion}%</p></div>
+        </div>
+
+        <h2>Subject-wise Breakdown</h2>
+        ${subjects.map(subject => `
+          <div class="subject">
+            <h3>📖 ${subject.name}</h3>
+            ${(subject.topics || []).map(topic => `
+              <div class="topic ${topic.level}">
+                ${topic.name} - <strong>${topic.level.toUpperCase()}</strong>
+              </div>
+            `).join('')}
+          </div>
+        `).join('')}
+
+        <div class="footer">
+          Generated by Concept-wise Weakness Analyzer | ${new Date().toLocaleString()}
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
   };
 
-  const subjects = getSubjects();
-  const allTopics = subjects.flatMap(s => s.topics || []);
+  const handleLogout = () => {
+    clearAuth();
+    navigate('/login');
+  };
 
   return (
     <div className="dashboard-container">
       <Sidebar />
       <div className="main-content">
         <h1>👤 Profile & Settings</h1>
-        
+
         <div className="profile-card">
           <div className="profile-header">
             <div className="profile-avatar">{user?.name?.charAt(0).toUpperCase()}</div>
             <div className="profile-info">
-              <h2>{user?.name}</h2>
-              <p>{user?.email}</p>
+              {editingName ? (
+                <div className="edit-name-form">
+                  <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
+                    className="edit-name-input" placeholder="Enter new name" />
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button className="btn btn-success" onClick={updateName}>✅ Save</button>
+                    <button className="btn btn-danger" onClick={() => { setEditingName(false); setNameError(''); }}>❌ Cancel</button>
+                  </div>
+                  {nameError && <div className="error" style={{ marginTop: '8px' }}>{nameError}</div>}
+                </div>
+              ) : (
+                <>
+                  <h2>{user?.name} <button className="btn-icon" onClick={() => setEditingName(true)}>✏️</button></h2>
+                  <p>{user?.email}</p>
+                </>
+              )}
+              {nameSuccess && <div className="success">{nameSuccess}</div>}
             </div>
           </div>
-          
           <div className="profile-stats">
             <div className="profile-stat">
               <span className="stat-label">Subjects</span>
@@ -70,23 +177,25 @@ function Profile() {
           <div className="settings-card">
             <div className="setting-item">
               <div>
-                <h3>Export Data</h3>
-                <p>Download your learning progress as JSON</p>
+                <h3>🖨️ Print / PDF Report</h3>
+                <p>Print your full learning progress report</p>
               </div>
-              <button className="btn btn-success" onClick={exportData}>
-                📥 Export
-              </button>
+              <button className="btn btn-primary" onClick={printReport}>🖨️ Print Report</button>
             </div>
-            {showExport && <div className="success">Data exported successfully!</div>}
-            
             <div className="setting-item">
               <div>
-                <h3>Clear All Data</h3>
-                <p>Delete all subjects and topics (cannot be undone)</p>
+                <h3>📥 Export Data</h3>
+                <p>Download your learning progress as JSON</p>
               </div>
-              <button className="btn btn-danger" onClick={clearAllData}>
-                🗑️ Clear
-              </button>
+              <button className="btn btn-success" onClick={exportData}>📥 Export</button>
+            </div>
+            {showExport && <div className="success">Data exported successfully!</div>}
+            <div className="setting-item">
+              <div>
+                <h3>🚪 Logout</h3>
+                <p>Sign out from your account</p>
+              </div>
+              <button className="btn btn-danger" onClick={handleLogout}>🚪 Logout</button>
             </div>
           </div>
         </div>

@@ -7,21 +7,24 @@ import Subjects from './pages/Subjects';
 import Analysis from './pages/Analysis';
 import Profile from './pages/Profile';
 import PrivateRoute from './components/PrivateRoute';
+import { DarkModeProvider } from './context/DarkModeContext';
 import './App.css';
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-        <Route path="/subjects" element={<PrivateRoute><Subjects /></PrivateRoute>} />
-        <Route path="/analysis" element={<PrivateRoute><Analysis /></PrivateRoute>} />
-        <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-      </Routes>
-    </BrowserRouter>
+    <DarkModeProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+          <Route path="/subjects" element={<PrivateRoute><Subjects /></PrivateRoute>} />
+          <Route path="/analysis" element={<PrivateRoute><Analysis /></PrivateRoute>} />
+          <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+        </Routes>
+      </BrowserRouter>
+    </DarkModeProvider>
   );
 }
 
